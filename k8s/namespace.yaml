@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dream11
+  labels:
+    app.kubernetes.io/name: dream11-optimizer
+    app.kubernetes.io/part-of: dream11-teampredictor

@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dream11-config
+  namespace: dream11
+  labels:
+    app.kubernetes.io/name: dream11-optimizer
+data:
+  # Application settings
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+  LOG_LEVEL: "INFO"
+  SALARY_BUDGET: "100"
+  TEAM_SIZE: "11"
+  MAX_FOREIGN_PLAYERS: "4"
+  SIMULATION_ITERATIONS: "10000"
+  SIMULATION_WORKERS: "4"
+  # Kafka settings
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-service:9092"
+  KAFKA_GROUP_ID: "dream11-optimizer"
+  KAFKA_AUTO_OFFSET_RESET: "latest"
+  # Telemetry
+  WEATHER_API_URL: "https://api.open-meteo.com/v1/forecast"
+  # ML settings
+  COPULA_FAMILY: "mixed"
+  HMM_N_STATES: "5"
+  DIRICHLET_CONCENTRATION: "15.0"
+  DIRICHLET_N_OPPONENTS: "10000"
+  # Feature store
+  FEATURE_STORE_TTL: "7200"

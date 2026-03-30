@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: dream11-optimizer-service
+  namespace: dream11
+  labels:
+    app: dream11-optimizer
+  annotations:
+    prometheus.io/scrape: "true"
+spec:
+  type: ClusterIP
+  selector:
+    app: dream11-optimizer
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8000
+---
+# Redis service (assumes redis deployed in same namespace)
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: dream11
+spec:
+  type: ClusterIP
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      protocol: TCP
+      port: 6379
+      targetPort: 6379
+---
+# PostgreSQL service
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+  namespace: dream11
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      protocol: TCP
+      port: 5432
+      targetPort: 5432
+---
+# Kafka service
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-service
+  namespace: dream11
+spec:
+  type: ClusterIP
+  selector:
+    app: kafka
+  ports:
+    - name: kafka
+      protocol: TCP
+      port: 9092
+      targetPort: 9092

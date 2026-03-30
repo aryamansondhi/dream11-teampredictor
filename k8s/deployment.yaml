@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dream11-optimizer
+  namespace: dream11
+  labels:
+    app: dream11-optimizer
+    app.kubernetes.io/name: dream11-optimizer
+    app.kubernetes.io/version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dream11-optimizer
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: dream11-optimizer
+        app.kubernetes.io/name: dream11-optimizer
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: optimizer
+          image: dream11/optimizer:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: dream11-config
+            - secretRef:
+                name: dream11-secrets
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 2
+          volumeMounts:
+            - name: model-checkpoints
+              mountPath: /app/checkpoints
+              readOnly: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: false
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: model-checkpoints
+          persistentVolumeClaim:
+            claimName: model-checkpoints-pvc
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - dream11-optimizer
+                topologyKey: kubernetes.io/hostname
+---
+# Kafka consumer sidecar deployment (separate from API server)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dream11-kafka-consumer
+  namespace: dream11
+  labels:
+    app: dream11-kafka-consumer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dream11-kafka-consumer
+  template:
+    metadata:
+      labels:
+        app: dream11-kafka-consumer
+    spec:
+      containers:
+        - name: kafka-consumer
+          image: dream11/optimizer:latest
+          command: ["python", "-m", "scripts.run_kafka_consumer"]
+          envFrom:
+            - configMapRef:
+                name: dream11-config
+            - secretRef:
+                name: dream11-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
